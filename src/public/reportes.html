@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reportes | Comedor Ciudad Olímpica - IRDEBG</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .report-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="brand-logo">CO</div>
+      <div>
+        <h2>Comedor Ciudad Olímpica</h2>
+        <span>IRDEBG · Reportes y Estadísticas</span>
+      </div>
+    </div>
+
+    <div class="nav-links">
+      <a href="index.html">Control de Acceso</a>
+      <a href="beneficiarios.html">Beneficiarios</a>
+      <a href="reportes.html" class="active">Reportes</a>
+    </div>
+
+    <div class="nav-user">
+      <span id="usuarioNombre">Usuario</span>
+      <span id="usuarioRol" class="role-pill">ROL</span>
+      <button type="button" class="btn btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.3);padding:0.4rem 0.75rem;font-size:0.82rem;" onclick="cerrarSesion()">
+        Salir
+      </button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="report-header">
+      <div>
+        <h1 style="font-size:1.35rem;color:var(--primary-dark);">Consolidado de Raciones y Asistencia</h1>
+        <p style="font-size:0.88rem;color:var(--text-muted);">
+          Seguimiento diario por turno (Desayuno, Almuerzo y Cena) y exportación para auditoría
+        </p>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="exportarCSV()">
+        Exportar CSV
+      </button>
+    </div>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Desayuno</div>
+        <div class="stat-value">42</div>
+        <div class="stat-sub">34 Atletas · 8 Personal</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Almuerzo</div>
+        <div class="stat-value">68</div>
+        <div class="stat-sub">53 Atletas · 15 Personal</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cena</div>
+        <div class="stat-value">39</div>
+        <div class="stat-sub">32 Atletas · 7 Personal</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Jornada</div>
+        <div class="stat-value" style="color:var(--success);">149</div>
+        <div class="stat-sub">Raciones consolidadas</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="filter-bar">
+        <input type="date" id="filtroFecha" class="form-control" style="width:auto;" />
+        <select id="filtroTurnoReporte" class="form-control" style="width:auto;">
+          <option value="">Todos los turnos</option>
+          <option value="DESAYUNO">DESAYUNO</option>
+          <option value="ALMUERZO">ALMUERZO</option>
+          <option value="CENA">CENA</option>
+        </select>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Turno</th>
+              <th>Cédula</th>
+              <th>Beneficiario</th>
+              <th>Tipo</th>
+              <th>Hora Consumo</th>
+              <th>Origen</th>
+            </tr>
+          </thead>
+          <tbody id="tablaReporteBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/demo.js"></script>
+  <script>
+    const sesion = obtenerSesionActual();
+    document.getElementById('usuarioNombre').textContent = sesion.nombre;
+    document.getElementById('usuarioRol').textContent = formatearRol(sesion.rol);
+
+    const hoy = obtenerFechaJornadaHoy();
+    const filtroFecha = document.getElementById('filtroFecha');
+    const filtroTurno = document.getElementById('filtroTurnoReporte');
+    filtroFecha.value = hoy;
+
+    const registrosEjemplo = [
+      { fecha: hoy, turno: 'DESAYUNO', cedula: '28450123', nombre: 'Valentina Sofía Rojas Herrera', tipo: 'ATLETA', hora: '07:12:05', origen: 'ONLINE' },
+      { fecha: hoy, turno: 'DESAYUNO', cedula: '29114890', nombre: 'Diego Alejandro Mendoza Salazar', tipo: 'ATLETA', hora: '07:18:40', origen: 'ONLINE' },
+      { fecha: hoy, turno: 'ALMUERZO', cedula: '14892310', nombre: 'Marcos Antonio Gutiérrez León', tipo: 'PERSONAL_INSTITUCIONAL', hora: '12:05:19', origen: 'ONLINE' },
+      { fecha: hoy, turno: 'ALMUERZO', cedula: '28450123', nombre: 'Valentina Sofía Rojas Herrera', tipo: 'ATLETA', hora: '12:14:52', origen: 'ONLINE' },
+      { fecha: hoy, turno: 'CENA', cedula: '18765432', nombre: 'Rosa Elena Campos Silva', tipo: 'PERSONAL_INSTITUCIONAL', hora: '18:02:11', origen: 'ONLINE' }
+    ];
+
+    function obtenerFiltrados() {
+      const turnoSel = filtroTurno.value;
+      return registrosEjemplo.filter(r => !turnoSel || r.turno === turnoSel);
+    }
+
+    function renderReporte() {
+      const datos = obtenerFiltrados();
+      const tbody = document.getElementById('tablaReporteBody');
+
+      if (datos.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align:center;color:var(--text-muted);padding:1.5rem;">
+              No hay registros para el turno seleccionado.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = datos.map(r => `
+        <tr>
+          <td>${r.fecha}</td>
+          <td><strong>${r.turno}</strong></td>
+          <td>${r.cedula}</td>
+          <td>${r.nombre}</td>
+          <td>
+            <span class="badge ${r.tipo === 'ATLETA' ? 'badge-info' : 'badge-warning'}">
+              ${r.tipo === 'ATLETA' ? 'ATLETA' : 'PERSONAL'}
+            </span>
+          </td>
+          <td>${r.hora}</td>
+          <td><span class="badge badge-success">${r.origen}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function exportarCSV() {
+      const datos = obtenerFiltrados();
+      const encabezado = ['Fecha', 'Turno', 'Cedula', 'Beneficiario', 'Tipo', 'Hora', 'Origen'];
+      const filas = datos.map(r => [
+        r.fecha,
+        r.turno,
+        r.cedula,
+        `"${r.nombre}"`,
+        r.tipo,
+        r.hora,
+        r.origen
+      ].join(','));
+
+      const contenido = [encabezado.join(','), ...filas].join('\n');
+      const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = `reporte_comedor_${filtroFecha.value || hoy}.csv`;
+      enlace.click();
+      URL.revokeObjectURL(url);
+    }
+
+    filtroTurno.addEventListener('change', renderReporte);
+    renderReporte();
+  </script>
+</body>
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Acceso | Comedor Ciudad Olímpica - IRDEBG</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .turno-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1.35rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .cedula-form {
+      display: flex;
+      gap: 0.65rem;
+      margin-top: 0.5rem;
+    }
+
+    .cedula-form input {
+      flex: 1;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .quick-tests {
+      margin-top: 1rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+    }
+
+    .quick-tests small {
+      display: block;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    .quick-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .chip-btn {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid #c6def5;
+      border-radius: 6px;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .verdict-box {
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      border: 2px solid var(--border);
+      background: #f8fafc;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .verdict-box.granted {
+      background: var(--success-bg);
+      border-color: #86efac;
+      color: var(--success);
+    }
+
+    .verdict-box.denied {
+      background: var(--danger-bg);
+      border-color: #fca5a5;
+      color: var(--danger);
+    }
+
+    .verdict-box.warning {
+      background: var(--warning-bg);
+      border-color: #fcd34d;
+      color: var(--warning);
+    }
+
+    .verdict-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 0.35rem;
+    }
+
+    .verdict-meta {
+      font-size: 0.92rem;
+      color: var(--text-main);
+      margin-top: 0.5rem;
+    }
+
+    .nutri-alert {
+      margin-top: 0.75rem;
+      padding: 0.55rem 0.8rem;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.85);
+      border-left: 4px solid var(--warning);
+      color: var(--text-main);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="brand-logo">CO</div>
+      <div>
+        <h2>Comedor Ciudad Olímpica</h2>
+        <span>IRDEBG · Control de Raciones y Acceso</span>
+      </div>
+    </div>
+
+    <div class="nav-links">
+      <a href="index.html" class="active">Control de Acceso</a>
+      <a href="beneficiarios.html">Beneficiarios</a>
+      <a href="reportes.html">Reportes</a>
+    </div>
+
+    <div class="nav-user">
+      <span id="usuarioNombre">Operador</span>
+      <span id="usuarioRol" class="role-pill">OPERADOR</span>
+      <button type="button" class="btn btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.3);padding:0.4rem 0.75rem;font-size:0.82rem;" onclick="cerrarSesion()">
+        Salir
+      </button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="top-bar">
+      <div>
+        <h1 style="font-size:1.35rem;color:var(--primary-dark);">Estación de Validación por Cédula</h1>
+        <p style="font-size:0.88rem;color:var(--text-muted);">
+          Jornada: <strong id="fechaJornadaTexto"></strong> · Estado: <span class="badge badge-success">ONLINE</span>
+        </p>
+      </div>
+
+      <div class="turno-controls">
+        <label for="selectorTurno" style="font-size:0.88rem;font-weight:700;">Turno activo:</label>
+        <select id="selectorTurno" class="form-control" style="width:auto;padding:0.5rem 0.8rem;">
+          <option value="DESAYUNO">Desayuno (06:30 - 08:30)</option>
+          <option value="ALMUERZO">Almuerzo (11:30 - 14:00)</option>
+          <option value="CENA">Cena (17:30 - 19:30)</option>
+        </select>
+      </div>
+    </div>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Raciones Entregadas (Turno)</div>
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-sub">En la jornada y turno actual</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Atletas Atendidos</div>
+        <div class="stat-value" id="statAtletas">0</div>
+        <div class="stat-sub">Perfil: ATLETA</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Personal Institucional</div>
+        <div class="stat-value" id="statPersonal">0</div>
+        <div class="stat-sub">Perfil: PERSONAL_INSTITUCIONAL</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Duplicados Bloqueados</div>
+        <div class="stat-value" id="statDuplicados" style="color:var(--danger);">0</div>
+        <div class="stat-sub">Intentos de doble ración</div>
+      </div>
+    </section>
+
+    <section class="main-grid">
+      <div class="card">
+        <h2 style="font-size:1.05rem;color:var(--primary-dark);margin-bottom:0.35rem;">Consultar y Registrar Ración</h2>
+        <p style="font-size:0.86rem;color:var(--text-muted);">
+          Ingrese el número de Cédula de Identidad para verificar elegibilidad y evitar duplicidad en el turno.
+        </p>
+
+        <form id="validacionForm" class="cedula-form" autocomplete="off">
+          <input
+            type="text"
+            id="inputCedula"
+            class="form-control"
+            placeholder="Ej. 28450123"
+            required
+          />
+          <button type="submit" class="btn btn-primary">Validar</button>
+        </form>
+
+        <div class="quick-tests">
+          <small>Probar casos rápidos:</small>
+          <div class="quick-btns">
+            <button type="button" class="chip-btn" onclick="probarCedula('28450123')">Atleta c/ Restricción (28450123)</button>
+            <button type="button" class="chip-btn" onclick="probarCedula('29114890')">Atleta Baloncesto (29114890)</button>
+            <button type="button" class="chip-btn" onclick="probarCedula('14892310')">Personal Técnico (14892310)</button>
+            <button type="button" class="chip-btn" onclick="probarCedula('30198452')">Suspendido (30198452)</button>
+            <button type="button" class="chip-btn" onclick="probarCedula('99999999')">No Registrado (99999999)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="verdictBox" class="verdict-box">
+        <div style="text-align:center;color:var(--text-muted);">
+          <strong style="font-size:1rem;display:block;margin-bottom:0.25rem;">Esperando lectura de cédula</strong>
+          <span>Escriba una cédula o use un botón de prueba para simular la entrega de ración.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.9rem;flex-wrap:wrap;gap:0.5rem;">
+        <h2 style="font-size:1.05rem;color:var(--primary-dark);">Entregas Registradas en el Turno</h2>
+        <span id="contadorFilas" style="font-size:0.84rem;color:var(--text-muted);">0 registros</span>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Cédula</th>
+              <th>Beneficiario</th>
+              <th>Tipo</th>
+              <th>Área / Disciplina</th>
+              <th>Turno</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tablaRegistrosBody">
+            <tr>
+              <td colspan="7" style="text-align:center;color:var(--text-muted);padding:1.5rem;">
+                Aún no se han registrado entregas en este turno. Valide una cédula para comenzar.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/demo.js"></script>
+  <script>
+    const sesion = obtenerSesionActual();
+    document.getElementById('usuarioNombre').textContent = sesion.nombre;
+    document.getElementById('usuarioRol').textContent = formatearRol(sesion.rol);
+
+    const fechaHoy = obtenerFechaJornadaHoy();
+    document.getElementById('fechaJornadaTexto').textContent = fechaHoy;
+
+    const selectorTurno = document.getElementById('selectorTurno');
+    selectorTurno.value = detectarTurnoActual();
+
+    const validacionForm = document.getElementById('validacionForm');
+    const inputCedula = document.getElementById('inputCedula');
+    const verdictBox = document.getElementById('verdictBox');
+    const tablaBody = document.getElementById('tablaRegistrosBody');
+
+    let entregasTurno = [];
+    let duplicadosBloqueados = 0;
+
+    function actualizarMetricas() {
+      const turnoSeleccionado = selectorTurno.value;
+      const delTurno = entregasTurno.filter(r => r.turno === turnoSeleccionado);
+      const atletas = delTurno.filter(r => r.tipo === 'ATLETA').length;
+      const personal = delTurno.filter(r => r.tipo === 'PERSONAL_INSTITUCIONAL').length;
+
+      document.getElementById('statTotal').textContent = delTurno.length;
+      document.getElementById('statAtletas').textContent = atletas;
+      document.getElementById('statPersonal').textContent = personal;
+      document.getElementById('statDuplicados').textContent = duplicadosBloqueados;
+      document.getElementById('contadorFilas').textContent = `${delTurno.length} registro(s)`;
+
+      if (delTurno.length === 0) {
+        tablaBody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align:center;color:var(--text-muted);padding:1.5rem;">
+              Aún no se han registrado entregas para el turno de <strong>${turnoSeleccionado}</strong>.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tablaBody.innerHTML = delTurno.map(reg => `
+        <tr>
+          <td>${reg.hora}</td>
+          <td><strong>${reg.cedula}</strong></td>
+          <td>${reg.nombreCompleto}</td>
+          <td>
+            <span class="badge ${reg.tipo === 'ATLETA' ? 'badge-info' : 'badge-warning'}">
+              ${reg.tipo === 'ATLETA' ? 'ATLETA' : 'PERSONAL'}
+            </span>
+          </td>
+          <td>${reg.area}</td>
+          <td>${reg.turno}</td>
+          <td><span class="badge badge-success">ENTREGADA</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function pintarVeredicto(estadoClase, titulo, subtitulo, detalleHtml) {
+      verdictBox.className = `verdict-box ${estadoClase}`;
+      verdictBox.innerHTML = `
+        <div class="verdict-title">${titulo}</div>
+        <div style="font-weight:600;">${subtitulo}</div>
+        ${detalleHtml ? `<div class="verdict-meta">${detalleHtml}</div>` : ''}
+      `;
+    }
+
+    function validarCedula(cedulaRaw) {
+      const cedula = String(cedulaRaw || '').replace(/\D/g, '').trim();
+      const turno = selectorTurno.value;
+
+      if (!cedula) {
+        pintarVeredicto('warning', 'Cédula vacía', 'Ingrese un número de cédula válido.', '');
+        return;
+      }
+
+      const beneficiario = BENEFICIARIOS_DEMO.find(b => b.cedula === cedula);
+
+      if (!beneficiario) {
+        pintarVeredicto(
+          'warning',
+          'NO REGISTRADO EN PADRÓN',
+          `La cédula ${cedula} no figura en la base de beneficiarios.`,
+          'Verifique el número o registre al comensal en el módulo de <strong>Beneficiarios</strong>.'
+        );
+        return;
+      }
+
+      const nombreCompleto = `${beneficiario.nombres} ${beneficiario.apellidos}`;
+      const area = beneficiario.tipo === 'ATLETA'
+        ? `${beneficiario.disciplina} · ${beneficiario.residencia_delegacion}`
+        : `${beneficiario.departamento} · ${beneficiario.cargo_funcion}`;
+
+      if (beneficiario.estado !== 'ACTIVO') {
+        pintarVeredicto(
+          'denied',
+          `ACCESO DENEGADO (${beneficiario.estado})`,
+          `${nombreCompleto} · C.I. ${beneficiario.cedula}`,
+          `El beneficiario se encuentra en estado <strong>${beneficiario.estado}</strong> y no puede retirar ración.`
+        );
+        return;
+      }
+
+      const yaComio = entregasTurno.find(
+        r => r.cedula === beneficiario.cedula && r.turno === turno && r.fecha === fechaHoy
+      );
+
+      if (yaComio) {
+        duplicadosBloqueados += 1;
+        actualizarMetricas();
+        pintarVeredicto(
+          'denied',
+          'RACIÓN YA ENTREGADA EN ESTE TURNO',
+          `${nombreCompleto} · C.I. ${beneficiario.cedula}`,
+          `Ya registró su ración de <strong>${turno}</strong> hoy (${fechaHoy}) a las <strong>${yaComio.hora}</strong>. Se bloqueó el duplicado.`
+        );
+        return;
+      }
+
+      const horaActual = new Date().toLocaleTimeString('es-VE', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+
+      entregasTurno.unshift({
+        hora: horaActual,
+        fecha: fechaHoy,
+        turno,
+        cedula: beneficiario.cedula,
+        nombreCompleto,
+        tipo: beneficiario.tipo,
+        area
+      });
+
+      const nutriHtml = beneficiario.restriccion_nutricional
+        ? `<div class="nutri-alert">⚠️ Restricción nutricional registrada: ${beneficiario.restriccion_nutricional}</div>`
+        : '';
+
+      pintarVeredicto(
+        'granted',
+        'ACCESO CONCEDIDO — RACIÓN REGISTRADA',
+        `${nombreCompleto} · C.I. ${beneficiario.cedula}`,
+        `<div><strong>Perfil:</strong> ${beneficiario.tipo === 'ATLETA' ? 'Atleta' : 'Personal Institucional'}</div>
+         <div><strong>Asignación:</strong> ${area}</div>
+         <div><strong>Turno y hora:</strong> ${turno} (${horaActual})</div>
+         ${nutriHtml}`
+      );
+
+      actualizarMetricas();
+    }
+
+    function probarCedula(cedula) {
+      inputCedula.value = cedula;
+      validarCedula(cedula);
+    }
+
+    validacionForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      validarCedula(inputCedula.value);
+      inputCedula.select();
+    });
+
+    selectorTurno.addEventListener('change', actualizarMetricas);
+
+    actualizarMetricas();
+  </script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iniciar Sesión | Comedor Ciudad Olímpica - IRDEBG</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="login-body">
+  <div class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <span class="inst-badge">IRDEBG · Ciudad Olímpica</span>
+        <h1>Control de Acceso al Comedor</h1>
+        <p>Instituto Regional de Deportes del Estado Bolivariano de Guárico</p>
+      </div>
+
+      <div id="loginAlert" class="alert alert-danger" role="alert"></div>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="form-group">
+          <label for="usuario">Usuario Institucional</label>
+          <input
+            type="text"
+            id="usuario"
+            name="usuario"
+            class="form-control"
+            placeholder="Ej. admin o operador1"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Contraseña</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            class="form-control"
+            placeholder="Ingrese su contraseña"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="btnIngresar">
+          Ingresar al Sistema
+        </button>
+      </form>
+
+      <div class="demo-box">
+        <strong>Acceso rápido para demostración:</strong>
+        <div class="demo-roles">
+          <button type="button" class="demo-chip" onclick="entrarDemo('ADMINISTRADOR', 'Lic. Carlos Mendoza')">
+            Entrar como Administrador
+          </button>
+          <button type="button" class="demo-chip" onclick="entrarDemo('SUPERVISOR_COMEDOR', 'Prof. Elena Ramírez')">
+            Entrar como Supervisor
+          </button>
+          <button type="button" class="demo-chip" onclick="entrarDemo('OPERADOR_ESTACION', 'Br. Luis Pérez')">
+            Entrar como Operador
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const loginAlert = document.getElementById('loginAlert');
+
+    function mostrarError(mensaje) {
+      loginAlert.textContent = mensaje;
+      loginAlert.classList.add('show');
+    }
+
+    function entrarDemo(rol, nombre) {
+      const sesionDemo = {
+        id: 1,
+        usuario: rol.toLowerCase(),
+        nombre: nombre,
+        rol: rol,
+        modoDemo: true
+      };
+      localStorage.setItem('comedor_usuario', JSON.stringify(sesionDemo));
+      window.location.href = 'index.html';
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginAlert.classList.remove('show');
+
+      const usuario = document.getElementById('usuario').value.trim();
+      const password = document.getElementById('password').value;
+
+      try {
+        const respuesta = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario, password })
+        });
+
+        const data = await respuesta.json();
+
+        if (!respuesta.ok || !data.ok) {
+          mostrarError(data.error || 'Credenciales inválidas. Verifique sus datos.');
+          return;
+        }
+
+        localStorage.setItem('comedor_token', data.token);
+        localStorage.setItem('comedor_usuario', JSON.stringify(data.usuario));
+        window.location.href = 'index.html';
+      } catch (err) {
+        mostrarError('No se pudo conectar con el servidor. Usa los botones de demostración si el backend está detenido.');
+      }
+    });
+  </script>
+</body>
+</html>
