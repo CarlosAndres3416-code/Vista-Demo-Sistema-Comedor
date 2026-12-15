@@ -10,14 +10,17 @@ async function iniciarServidor() {
     await conexion.ping();
     conexion.release();
     console.log('Conexión a MySQL (Comedor) verificada correctamente.');
-
-    app.listen(PORT, () => {
-      console.log(`Servidor corriendo en http://localhost:${PORT}`);
-    });
   } catch (error) {
-    console.error('Error al conectar con MySQL:', error.message);
-    process.exit(1);
+    console.warn(
+      'Aviso: No se pudo conectar a MySQL al iniciar:',
+      error.message || '(sin detalle)'
+    );
+    console.warn('El servidor iniciará en modo demostración sin base de datos.');
   }
+
+  app.listen(PORT, () => {
+    console.log(`Servidor corriendo en puerto ${PORT}`);
+  });
 }
 
 iniciarServidor();
